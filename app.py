@@ -74,7 +74,8 @@ from guest_generator import AccountGenerator, build_login_and_data_payloads
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_HOST = "0.0.0.0"
-WEB_PORT = int(os.environ.get("PORT", 20000))
+# Bot-Hosting provides SERVER_PORT; PORT is kept as a fallback for other hosts.
+WEB_PORT = int(os.environ.get("SERVER_PORT") or os.environ.get("PORT") or "8080")
 
 ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
 TOKEN_CACHE_FILE = os.path.join(CURRENT_DIR, "token_cache.json")
@@ -3828,6 +3829,10 @@ def create_web_app() -> aiohttp.web.Application:
     if os.path.exists(ASSETS_DIR):
         app.router.add_static("/assets/", ASSETS_DIR, name="assets")
 
+    # Health checks (useful for hosting platform probes)
+    app.router.add_get("/health", api_ping)
+    app.router.add_get("/healthz", api_ping)
+
     # REST APIs
     app.router.add_get("/api/ping", api_ping)
     app.router.add_get("/api/stats", api_stats)
@@ -3895,11 +3900,11 @@ async def main():
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
     await site.start()
 
-    print_success(f"LAM CODEX BR Rank Glory Web Server Online -> http://localhost:{WEB_PORT}")
-    print_info(f"User Portal      : http://localhost:{WEB_PORT}/")
-    print_info(f"Guild Dashboard  : http://localhost:{WEB_PORT}/dashboard")
-    print_info(f"Live Console     : http://localhost:{WEB_PORT}/index")
-    print_info(f"Admin Panel      : http://localhost:{WEB_PORT}/admin-panel")
+    print_success(f"LAM CODEX BR Rank Glory Web Server Online -> http://0.0.0.0:{WEB_PORT}")
+    print_info(f"User Portal      : http://0.0.0.0:{WEB_PORT}/")
+    print_info(f"Guild Dashboard  : http://0.0.0.0:{WEB_PORT}/dashboard")
+    print_info(f"Live Console     : http://0.0.0.0:{WEB_PORT}/index")
+    print_info(f"Admin Panel      : http://0.0.0.0:{WEB_PORT}/admin-panel")
 
     # Autoload active squad files
     existing_teams = load_all_team_files()
